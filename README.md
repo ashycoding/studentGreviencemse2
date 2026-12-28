@@ -4,9 +4,9 @@ A full-stack, role-based university grievance management platform built on the *
 
 ## Live Demo
 
-- **Frontend (Vercel):** _Add your deployed Vercel URL here once live_
-- **Backend API (Render):** _Add your deployed Render URL here once live_
-- **Health Check:** `<BACKEND_URL>/api/health`
+- **Frontend (Vercel):** https://student-greviencemse2.vercel.app
+- **Backend API (Render):** https://student-grievance-backend-6887.onrender.com
+- **Health Check:** https://student-grievance-backend-6887.onrender.com/api/health
 
 ## Table of Contents
 
