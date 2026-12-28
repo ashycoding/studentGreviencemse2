@@ -32,15 +32,22 @@ A full-stack, role-based university grievance management platform built on the *
 
 ## Screenshots
 
-> Screenshots will be added after production deployment. Suggested captures:
+Captured directly from the live production deployment ([student-greviencemse2.vercel.app](https://student-greviencemse2.vercel.app)):
 
-| View | Screenshot |
-| --- | --- |
-| Public Landing Page | _Placeholder: `docs/screenshots/landing.png`_ |
-| Student Dashboard & Tracking | _Placeholder: `docs/screenshots/student-dashboard.png`_ |
-| Grievance Detail & Timeline | _Placeholder: `docs/screenshots/grievance-detail.png`_ |
-| Department Officer Queue | _Placeholder: `docs/screenshots/officer-dashboard.png`_ |
-| Admin Analytics & Reports | _Placeholder: `docs/screenshots/admin-analytics.png`_ |
+### Public Landing Page
+![CampusResolve Landing Page](docs/screenshots/landing.png)
+
+### Student Dashboard & Tracking
+![Student Dashboard](docs/screenshots/student-dashboard.png)
+
+### Grievance Details, Internal Notes & Audit Timeline
+![Grievance Detail and Timeline](docs/screenshots/grievance-detail.png)
+
+### Department Officer Workspace
+![Department Officer Dashboard](docs/screenshots/officer-dashboard.png)
+
+### Admin Analytics & Department Performance Report
+![Admin Analytics and Reports](docs/screenshots/admin-analytics.png)
 
 ## Key Features
 
