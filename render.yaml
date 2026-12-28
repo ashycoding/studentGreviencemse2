@@ -1,14 +1,22 @@
 services:
   - type: web
     name: student-grievance-backend
-    env: node
+    runtime: node
+    plan: free
     rootDir: backend
-    buildCommand: npm install
+    buildCommand: npm ci
     startCommand: npm start
+    healthCheckPath: /api/health
     envVars:
+      - key: NODE_ENV
+        value: production
       - key: MONGODB_URI
         sync: false
       - key: JWT_SECRET
         sync: false
-      - key: PORT
-        value: 5000
+      - key: JWT_EXPIRES_IN
+        value: 1d
+      - key: CLIENT_URL
+        sync: false
+      - key: MAX_REOPEN_COUNT
+        value: 3

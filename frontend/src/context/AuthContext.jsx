@@ -1,46 +1,105 @@
-import { createContext, useState, useEffect } from 'react';
-import axios from 'axios';
+import { createContext, useState, useEffect, useCallback, useContext } from 'react';
+import {
+  getStoredSession,
+  setStoredSession,
+  clearStoredSession,
+  registerUnauthorizedHandler,
+} from '../api/client';
+import { authApi } from '../api/services';
 
-export const AuthContext = createContext();
+export const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000';
-
-  useEffect(() => {
-    const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
-    }
-    setLoading(false);
+  const logout = useCallback(() => {
+    clearStoredSession();
+    setUser(null);
   }, []);
 
-  const login = async (email, password) => {
-    const response = await axios.post(`${API_URL}/api/login`, { email, password });
-    if (response.data) {
-      localStorage.setItem('user', JSON.stringify(response.data));
-      setUser(response.data);
-    }
-  };
+  useEffect(() => {
+    registerUnauthorizedHandler(() => {
+      clearStoredSession();
+      setUser(null);
+    });
+    return () => registerUnauthorizedHandler(null);
+  }, []);
 
-  const register = async (name, email, password) => {
-    const response = await axios.post(`${API_URL}/api/register`, { name, email, password });
-    if (response.data) {
-      localStorage.setItem('user', JSON.stringify(response.data));
-      setUser(response.data);
-    }
-  };
+  useEffect(() => {
+    let active = true;
+    const hydrate = async () => {
+      const session = getStoredSession();
+      if (!session?.token) {
+        if (active) setLoading(false);
+        return;
+      }
 
-  const logout = () => {
-    localStorage.removeItem('user');
-    setUser(null);
-  };
+      try {
+        const res = await authApi.getMe();
+        if (active && res?.data) {
+          const fresh = { ...res.data, token: session.token };
+          setStoredSession(fresh);
+          setUser(fresh);
+        }
+      } catch {
+        clearStoredSession();
+        if (active) setUser(null);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    hydrate();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const persistAuthPayload = useCallback((payload) => {
+    const sessionUser = {
+      ...payload.user,
+      token: payload.token,
+    };
+    setStoredSession(sessionUser);
+    setUser(sessionUser);
+    return sessionUser;
+  }, []);
+
+  const login = useCallback(
+    async (email, password) => {
+      const res = await authApi.login({ email, password });
+      return persistAuthPayload(res.data);
+    },
+    [persistAuthPayload]
+  );
+
+  const register = useCallback(
+    async (payload) => {
+      const res = await authApi.register(payload);
+      return persistAuthPayload(res.data);
+    },
+    [persistAuthPayload]
+  );
+
+  const updateUser = useCallback((updatedProfile, newToken) => {
+    setUser((prev) => {
+      const token = newToken || prev?.token || getStoredSession()?.token;
+      const merged = { ...prev, ...updatedProfile, token };
+      setStoredSession(merged);
+      return merged;
+    });
+  }, []);
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, loading }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );
+};
+
+export const useAuth = () => {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+  return ctx;
 };

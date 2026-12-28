@@ -1,31 +1,54 @@
-require('dotenv').config();
-const express = require('express');
-const mongoose = require('mongoose');
-const cors = require('cors');
+const { getConfig } = require('./config/env');
+const { connectDB, disconnectDB } = require('./config/db');
+const createApp = require('./app');
+const logger = require('./utils/logger');
 
-const app = express();
+let server;
 
-// Middleware
-app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+const startServer = async () => {
+  const config = getConfig();
+  await connectDB(config.mongodbUri);
 
-// Connect to MongoDB
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => console.log('MongoDB Connected'))
-  .catch((err) => {
-    console.error('Error connecting to MongoDB:', err.message);
-    process.exit(1);
+  const app = createApp();
+  server = app.listen(config.port, '0.0.0.0', () => {
+    logger.info('Server started', {
+      host: '0.0.0.0',
+      port: config.port,
+      environment: config.nodeEnv,
+      allowedOrigins: config.clientOrigins,
+    });
   });
+};
 
-// Routes
-app.use('/api', require('./routes/auth'));
-app.use('/api/grievances', require('./routes/grievances'));
+const shutdown = async (signal, exitCode = 0) => {
+  logger.info('Shutting down gracefully', { signal });
+  try {
+    if (server) {
+      await new Promise((resolve) => server.close(resolve));
+    }
+    await disconnectDB();
+  } catch (err) {
+    logger.error('Error during shutdown', { error: err.message });
+    exitCode = 1;
+  } finally {
+    process.exit(exitCode);
+  }
+};
 
-// Main entry route
-app.get('/', (req, res) => {
-  res.send('API is running...');
+process.on('SIGTERM', () => shutdown('SIGTERM', 0));
+process.on('SIGINT', () => shutdown('SIGINT', 0));
+process.on('unhandledRejection', (reason) => {
+  logger.error('Unhandled promise rejection', {
+    error: reason instanceof Error ? reason.message : String(reason),
+  });
+  shutdown('unhandledRejection', 1);
+});
+process.on('uncaughtException', (err) => {
+  logger.error('Uncaught exception', { error: err.message });
+  shutdown('uncaughtException', 1);
 });
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server started on port ${PORT}`));
+startServer().catch((err) => {
+  logger.error('Failed to start server', { error: err.message });
+  process.exit(1);
+});
